@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&family=DM+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Theme vars — overridden by JS */
+  --bg: #faf9f7;
+  --bg2: #f4f2ee;
+  --surface: #ffffff;
+  --border: #e8e5e0;
+  --border-light: #f0ede8;
+  --text: #1a1916;
+  --text-2: #3d3a35;
+  --muted: #7c7974;
+  --subtle: #b0aca6;
+  --user-bg: #f0ede8;
+  --accent: #da7756;
+  --accent-soft: rgba(218,119,86,0.12);
+  --input-bg: #ffffff;
+  --nav-bg: #faf9f7;
+  --code-bg: #f3f1ed;
+  --font-ui: 'DM Sans', -apple-system, sans-serif;
+  --font-body: 'DM Sans', -apple-system, sans-serif;
+  --font-code: 'DM Mono', 'SFMono-Regular', Consolas, monospace;
+  --msg-size: 15px;
+  --max-w: 740px;
+  --radius-bubble: 18px 18px 4px 18px;
+  --send-radius: 50%;
+}
+
+/* Dark theme */
+[data-theme="dark"] {
+  --bg: #1a1917;
+  --bg2: #222120;
+  --surface: #252422;
+  --border: #333130;
+  --border-light: #2a2927;
+  --text: #e8e5e1;
+  --text-2: #c8c4bf;
+  --muted: #8a8682;
+  --subtle: #5a5652;
+  --user-bg: #2e2c29;
+  --input-bg: #252422;
+  --nav-bg: #1a1917;
+  --code-bg: #1e1c1a;
+}
+
+/* Midnight theme */
+[data-theme="midnight"] {
+  --bg: #0d0d12;
+  --bg2: #12121a;
+  --surface: #16161f;
+  --border: #252535;
+  --border-light: #1c1c2a;
+  --text: #e2e0f0;
+  --text-2: #b8b6d0;
+  --muted: #7870a0;
+  --subtle: #4a4468;
+  --user-bg: #1e1e30;
+  --accent: #9b7fe8;
+  --accent-soft: rgba(155,127,232,0.12);
+  --input-bg: #16161f;
+  --nav-bg: #0d0d12;
+  --code-bg: #111118;
+}
+
+/* Forest theme */
+[data-theme="forest"] {
+  --bg: #f4f7f2;
+  --bg2: #eaf0e7;
+  --surface: #ffffff;
+  --border: #d4ddd0;
+  --border-light: #e4ece0;
+  --text: #1e2a1a;
+  --text-2: #3a4d34;
+  --muted: #6a7d63;
+  --subtle: #a0b09a;
+  --user-bg: #e0ecda;
+  --accent: #4a8c3f;
+  --accent-soft: rgba(74,140,63,0.12);
+  --input-bg: #ffffff;
+  --nav-bg: #f4f7f2;
+  --code-bg: #eaf0e7;
+}
+
+/* Ocean theme */
+[data-theme="ocean"] {
+  --bg: #f0f5fa;
+  --bg2: #e5eef7;
+  --surface: #ffffff;
+  --border: #c8d8ea;
+  --border-light: #dde9f5;
+  --text: #1a2535;
+  --text-2: #2d3f58;
+  --muted: #5878a0;
+  --subtle: #8aaccb;
+  --user-bg: #dae8f5;
+  --accent: #2172c4;
+  --accent-soft: rgba(33,114,196,0.12);
+  --input-bg: #ffffff;
+  --nav-bg: #f0f5fa;
+  --code-bg: #e5eef7;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 15px; -webkit-font-smoothing: antialiased; transition: background 0.2s, color 0.2s; }
+
+/* ═══════════════ NAV ═══════════════ */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; height: 52px;
+  background: var(--nav-bg); border-bottom: 1px solid var(--border-light);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; z-index: 100;
+  transition: background 0.2s, border-color 0.2s;
+}
+.nav-left { display: flex; align-items: center; gap: 10px; }
+.wordmark { font-size: 16px; font-weight: 500; color: var(--text); letter-spacing: -0.2px; font-family: var(--font-ui); }
+.logo-mark {
+  width: 28px; height: 28px; background: var(--accent); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: background 0.2s;
+}
+.logo-mark svg { width: 15px; height: 15px; }
+.nav-right { display: flex; align-items: center; gap: 7px; }
+.btn {
+  height: 32px; padding: 0 13px; border-radius: 20px;
+  font-family: var(--font-ui); font-size: 13px; font-weight: 500;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  transition: all 0.12s; border: 1px solid transparent; line-height: 1;
+}
+.btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+.btn-ghost:hover { background: var(--border-light); color: var(--text-2); }
+.btn-dark { background: var(--text); color: var(--bg); border-color: var(--text); }
+.btn-dark:hover { opacity: 0.88; }
+.btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-accent:hover { opacity: 0.88; }
+
+/* ═══════════════ SCROLL ═══════════════ */
+#scroll { height: 100vh; overflow-y: auto; padding-top: 52px; padding-bottom: 160px; scroll-behavior: smooth; }
+#scroll::-webkit-scrollbar { width: 4px; }
+#scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ═══════════════ MESSAGES ═══════════════ */
+#msgs { max-width: var(--max-w); margin: 0 auto; padding: 28px 18px 0; }
+
+/* ═══════════════ WELCOME ═══════════════ */
+#welcome {
+  max-width: var(--max-w); margin: 0 auto;
+  padding: 70px 18px 0;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.welcome-logo {
+  width: 54px; height: 54px; background: var(--accent); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 20px;
+  transition: background 0.2s;
+}
+.welcome-logo svg { width: 26px; height: 26px; }
+.welcome-h { font-size: 26px; font-weight: 400; color: var(--text); letter-spacing: -0.4px; margin-bottom: 9px; font-family: var(--font-body); }
+.welcome-sub { font-size: 14.5px; color: var(--muted); line-height: 1.6; max-width: 370px; margin-bottom: 34px; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; max-width: 550px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+  padding: 14px 15px; text-align: left; cursor: pointer;
+  transition: border-color 0.12s, background 0.12s; font-size: 13.5px;
+  color: var(--muted); line-height: 1.5; font-family: var(--font-ui);
+}
+.card:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--text-2); }
+.card strong { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 2px; }
+
+/* ═══════════════ MSG ROWS ═══════════════ */
+.row { margin-bottom: 22px; animation: fadeUp 0.18s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+
+.row.user { display: flex; justify-content: flex-end; }
+.user-bub {
+  background: var(--user-bg);
+  border-radius: var(--radius-bubble);
+  padding: 11px 16px; max-width: 78%;
+  font-size: var(--msg-size); line-height: 1.6;
+  color: var(--text); white-space: pre-wrap; word-break: break-word;
+  font-family: var(--font-body);
+  transition: background 0.2s;
+}
+.row.asst { display: flex; flex-direction: column; gap: 5px; }
+.asst-head { display: flex; align-items: center; gap: 8px; }
+.asst-av {
+  width: 22px; height: 22px; background: var(--accent); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: background 0.2s;
+}
+.asst-av svg { width: 11px; height: 11px; }
+.asst-name { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.asst-body {
+  padding-left: 30px; font-size: var(--msg-size); line-height: 1.75;
+  color: var(--text); font-family: var(--font-body);
+}
+.asst-body p { margin-bottom: 12px; }
+.asst-body p:last-child { margin-bottom: 0; }
+.asst-body h1 { font-size: 20px; font-weight: 600; margin: 18px 0 8px; }
+.asst-body h2 { font-size: 17px; font-weight: 600; margin: 16px 0 7px; }
+.asst-body h3 { font-size: 15px; font-weight: 600; margin: 12px 0 5px; }
+.asst-body ul, .asst-body ol { padding-left: 22px; margin-bottom: 12px; }
+.asst-body li { margin-bottom: 5px; }
+.asst-body strong { font-weight: 600; }
+.asst-body em { font-style: italic; }
+.asst-body a { color: var(--accent); }
+.asst-body hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+.asst-body blockquote { border-left: 3px solid var(--border); padding-left: 14px; color: var(--muted); font-style: italic; margin: 10px 0; }
+.asst-body pre {
+  background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 13px 15px; overflow-x: auto; font-family: var(--font-code);
+  font-size: 13px; line-height: 1.6; margin: 10px 0; color: var(--text-2);
+  transition: background 0.2s;
+}
+.asst-body pre::-webkit-scrollbar { height: 3px; }
+.asst-body pre::-webkit-scrollbar-thumb { background: var(--border); }
+.asst-body code:not(pre code) {
+  font-family: var(--font-code); font-size: 13px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 5px; padding: 1px 5px; color: var(--accent);
+}
+.asst-body table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+.asst-body th, .asst-body td { border: 1px solid var(--border); padding: 8px 12px; }
+.asst-body th { background: var(--bg2); font-weight: 600; }
+
+/* typing dots */
+.dots { display: flex; gap: 4px; padding: 4px 0; }
+.dots span { width: 6px; height: 6px; background: var(--subtle); border-radius: 50%; animation: db 1.2s ease-in-out infinite; }
+.dots span:nth-child(2) { animation-delay: 0.16s; }
+.dots span:nth-child(3) { animation-delay: 0.32s; }
+@keyframes db { 0%,65%,100%{transform:translateY(0);opacity:.35;} 32%{transform:translateY(-5px);opacity:1;} }
+
+/* ═══════════════ INPUT BAR ═══════════════ */
+#input-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  padding: 14px 18px 18px; z-index: 99;
+}
+.input-wrap { max-width: var(--max-w); margin: 0 auto; }
+.input-box {
+  background: var(--input-bg); border: 1.5px solid var(--border);
+  border-radius: 16px; box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.2s;
+}
+.input-box:focus-within { border-color: var(--accent); box-shadow: 0 2px 14px rgba(0,0,0,0.08); }
+#inp {
+  width: 100%; background: transparent; border: none; outline: none;
+  font-family: var(--font-body); font-size: 15px; color: var(--text);
+  padding: 13px 16px 8px; resize: none; max-height: 200px; overflow-y: auto; line-height: 1.55;
+}
+#inp::placeholder { color: var(--subtle); }
+#inp::-webkit-scrollbar { width: 3px; }
+.inp-foot { display: flex; align-items: center; justify-content: space-between; padding: 5px 10px 9px 14px; }
+.inp-left { display: flex; align-items: center; gap: 4px; }
+.model-btn {
+  background: var(--bg2); border: none; border-radius: 20px; padding: 4px 10px;
+  font-family: var(--font-ui); font-size: 12.5px; color: var(--muted);
+  cursor: pointer; display: flex; align-items: center; gap: 5px; transition: background 0.12s, color 0.12s;
+}
+.model-btn:hover { background: var(--border); color: var(--text-2); }
+.inp-right { display: flex; align-items: center; gap: 7px; }
+#stop-btn {
+  width: 34px; height: 34px; border-radius: var(--send-radius); background: var(--text);
+  border: none; color: var(--bg); cursor: pointer; display: none; align-items: center; justify-content: center; transition: opacity 0.12s;
+}
+#stop-btn:hover { opacity: 0.8; }
+#stop-btn.on { display: flex; }
+#send-btn {
+  width: 34px; height: 34px; border-radius: var(--send-radius); background: var(--text);
+  border: none; color: var(--bg); cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.12s, transform 0.1s;
+}
+#send-btn:hover:not(:disabled) { opacity: 0.82; transform: scale(1.06); }
+#send-btn:active:not(:disabled) { transform: scale(0.93); }
+#send-btn:disabled { opacity: 0.22; cursor: not-allowed; }
+.below-input { text-align: center; font-size: 11.5px; color: var(--subtle); margin-top: 9px; }
+
+/* ═══════════════ SETTINGS MODAL ═══════════════ */
+#settings-modal {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  z-index: 300; align-items: center; justify-content: center; padding: 20px;
+}
+#settings-modal.on { display: flex; }
+
+.settings-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  width: 580px; max-width: 100%; max-height: 90vh;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+  display: flex; flex-direction: column;
+  animation: mIn 0.2s ease; overflow: hidden;
+}
+@keyframes mIn { from{opacity:0;transform:translateY(12px) scale(0.97);} to{opacity:1;transform:translateY(0) scale(1);} }
+
+.settings-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22px 24px 18px; border-bottom: 1px solid var(--border-light); flex-shrink: 0;
+}
+.settings-title { font-size: 17px; font-weight: 500; color: var(--text); }
+.settings-close {
+  width: 30px; height: 30px; border: none; background: var(--bg2); border-radius: 50%;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--muted);
+  transition: background 0.12s, color 0.12s;
+}
+.settings-close:hover { background: var(--border); color: var(--text); }
+
+.settings-layout { display: flex; flex: 1; overflow: hidden; }
+
+/* Sidebar tabs */
+.settings-tabs {
+  width: 160px; flex-shrink: 0; border-right: 1px solid var(--border-light);
+  padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto;
+}
+.stab {
+  padding: 9px 12px; border-radius: 9px; cursor: pointer; font-size: 13.5px;
+  color: var(--muted); display: flex; align-items: center; gap: 8px;
+  transition: background 0.1s, color 0.1s; border: none; background: transparent;
+  font-family: var(--font-ui); text-align: left; width: 100%;
+}
+.stab:hover { background: var(--bg2); color: var(--text-2); }
+.stab.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.stab svg { flex-shrink: 0; opacity: 0.7; }
+.stab.active svg { opacity: 1; }
+
+/* Panels */
+.settings-content { flex: 1; overflow-y: auto; padding: 20px 24px; }
+.settings-content::-webkit-scrollbar { width: 4px; }
+.settings-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.spanel { display: none; }
+.spanel.active { display: block; }
+
+.sgroup { margin-bottom: 26px; }
+.sgroup:last-child { margin-bottom: 0; }
+.sgroup-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 12px; }
+
+.srow {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0; border-bottom: 1px solid var(--border-light); gap: 16px;
+}
+.srow:last-child { border-bottom: none; }
+.srow-label { font-size: 14px; color: var(--text); flex: 1; }
+.srow-desc { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+/* Field inputs */
+.s-input {
+  border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 11px;
+  font-family: var(--font-ui); font-size: 13.5px; color: var(--text); background: var(--bg);
+  outline: none; transition: border-color 0.12s; width: 100%;
+}
+.s-input:focus { border-color: var(--accent); }
+.s-input.mono { font-family: var(--font-code); font-size: 12.5px; }
+
+.s-select {
+  border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 30px 8px 11px;
+  font-family: var(--font-ui); font-size: 13.5px; color: var(--text); background: var(--bg);
+  outline: none; cursor: pointer; appearance: none; min-width: 140px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%237c7974' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center;
+  transition: border-color 0.12s;
+}
+.s-select:focus { border-color: var(--accent); }
+
+/* Toggle switch */
+.toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0; background: var(--border); border-radius: 22px;
+  cursor: pointer; transition: background 0.2s;
+}
+.toggle-slider::before {
+  content: ''; position: absolute; height: 16px; width: 16px;
+  left: 3px; bottom: 3px; background: white; border-radius: 50%;
+  transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.toggle input:checked + .toggle-slider { background: var(--accent); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+/* Color swatches */
+.swatch-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.swatch {
+  width: 34px; height: 34px; border-radius: 50%; cursor: pointer; border: 3px solid transparent;
+  transition: transform 0.12s, border-color 0.12s; flex-shrink: 0;
+}
+.swatch:hover { transform: scale(1.12); }
+.swatch.sel { border-color: var(--text); }
+
+/* Theme cards */
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.theme-card {
+  border: 2px solid var(--border); border-radius: 12px; padding: 12px;
+  cursor: pointer; transition: border-color 0.12s; text-align: left; background: transparent;
+  font-family: var(--font-ui);
+}
+.theme-card:hover { border-color: var(--accent); }
+.theme-card.sel { border-color: var(--accent); background: var(--accent-soft); }
+.theme-card-preview {
+  height: 36px; border-radius: 7px; margin-bottom: 8px;
+  border: 1px solid rgba(0,0,0,0.06);
+}
+.theme-card-name { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.theme-card-desc { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+
+/* Font preview */
+.font-option {
+  border: 2px solid var(--border); border-radius: 10px; padding: 10px 14px;
+  cursor: pointer; transition: border-color 0.12s; background: transparent;
+  font-family: var(--font-ui); display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 7px; width: 100%;
+}
+.font-option:hover { border-color: var(--accent); }
+.font-option.sel { border-color: var(--accent); background: var(--accent-soft); }
+.font-name { font-size: 13.5px; font-weight: 500; color: var(--text-2); }
+.font-preview { font-size: 13px; color: var(--muted); }
+
+/* Slider */
+.s-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 2px; background: var(--border); outline: none; }
+.s-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+.s-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); cursor: pointer; border: none; }
+.slider-row { display: flex; align-items: center; gap: 12px; }
+.slider-val { font-size: 13px; font-weight: 500; color: var(--accent); min-width: 30px; text-align: right; }
+
+/* System prompt */
+.s-textarea {
+  width: 100%; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  font-family: var(--font-ui); font-size: 13.5px; color: var(--text); background: var(--bg);
+  outline: none; resize: vertical; min-height: 90px; line-height: 1.6;
+  transition: border-color 0.12s;
+}
+.s-textarea:focus { border-color: var(--accent); }
+
+/* Save bar */
+.settings-footer {
+  padding: 14px 24px; border-top: 1px solid var(--border-light);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.settings-saved { font-size: 13px; color: var(--accent); opacity: 0; transition: opacity 0.3s; }
+.settings-saved.show { opacity: 1; }
+.settings-actions { display: flex; gap: 8px; }
+
+/* ═══════════════ API MODAL ═══════════════ */
+#api-modal {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); z-index: 400;
+  align-items: center; justify-content: center; padding: 20px;
+}
+#api-modal.on { display: flex; }
+.api-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  padding: 28px; width: 400px; max-width: 100%;
+  box-shadow: 0 16px 50px rgba(0,0,0,0.13); animation: mIn 0.18s ease;
+}
+.api-title { font-size: 17px; font-weight: 500; margin-bottom: 5px; }
+.api-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.55; }
+.flabel { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 6px; }
+.frow { margin-bottom: 14px; }
+.api-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+.btn-sm { height: 34px; padding: 0 16px; font-size: 13px; }
+
+/* ═══════════════ TOAST ═══════════════ */
+#toast {
+  position: fixed; bottom: 150px; left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: var(--text); color: var(--bg);
+  padding: 9px 18px; border-radius: 24px; font-size: 13.5px;
+  opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 999;
+  white-space: nowrap; max-width: 90vw;
+}
+#toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.err { background: #c0392b; color: white; }
+
+@media (max-width: 580px) {
+  .cards { grid-template-columns: 1fr; }
+  .welcome-h { font-size: 22px; }
+  .settings-tabs { width: 130px; }
+  .theme-grid { grid-template-columns: 1fr; }
+  .btn span { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <div class="nav-left">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M5.05 5.05l13.9 13.9M18.95 5.05L5.05 18.95" stroke="white" stroke-width="2.3" stroke-linecap="round"/></svg>
+    </div>
+    <span class="wordmark" id="site-name">Claude</span>
+  </div>
+  <div class="nav-right">
+    <button class="btn btn-ghost" onclick="clearChat()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>New chat</span>
+    </button>
+    <button class="btn btn-ghost" onclick="openSettings()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+    <button class="btn btn-dark" onclick="openApiModal()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span id="key-label">API Key</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ═══ SETTINGS MODAL ═══ -->
+<div id="settings-modal" onclick="settingsBg(event)">
+  <div class="settings-box">
+    <div class="settings-header">
+      <span class="settings-title">Settings</span>
+      <button class="settings-close" onclick="closeSettings()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="settings-layout">
+      <!-- Tab list -->
+      <div class="settings-tabs">
+        <button class="stab active" onclick="showTab('appearance')" data-tab="appearance">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          Appearance
+        </button>
+        <button class="stab" onclick="showTab('chat')" data-tab="chat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Chat
+        </button>
+        <button class="stab" onclick="showTab('model')" data-tab="model">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+          Model
+        </button>
+        <button class="stab" onclick="showTab('branding')" data-tab="branding">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Branding
+        </button>
+        <button class="stab" onclick="showTab('advanced')" data-tab="advanced">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Advanced
+        </button>
+      </div>
+
+      <!-- Panels -->
+      <div class="settings-content">
+
+        <!-- ── APPEARANCE ── -->
+        <div class="spanel active" id="panel-appearance">
+          <div class="sgroup">
+            <div class="sgroup-title">Theme</div>
+            <div class="theme-grid">
+              <button class="theme-card sel" data-theme="light" onclick="setTheme('light',this)">
+                <div class="theme-card-preview" style="background:linear-gradient(135deg,#faf9f7 50%,#f0ede8 100%)"></div>
+                <div class="theme-card-name">Light</div>
+                <div class="theme-card-desc">Clean &amp; minimal</div>
+              </button>
+              <button class="theme-card" data-theme="dark" onclick="setTheme('dark',this)">
+                <div class="theme-card-preview" style="background:linear-gradient(135deg,#1a1917 50%,#252422 100%)"></div>
+                <div class="theme-card-name">Dark</div>
+                <div class="theme-card-desc">Easy on the eyes</div>
+              </button>
+              <button class="theme-card" data-theme="midnight" onclick="setTheme('midnight',this)">
+                <div class="theme-card-preview" style="background:linear-gradient(135deg,#0d0d12 50%,#16161f 100%)"></div>
+                <div class="theme-card-name">Midnight</div>
+                <div class="theme-card-desc">Deep purple &amp; dark</div>
+              </button>
+              <button class="theme-card" data-theme="forest" onclick="setTheme('forest',this)">
+                <div class="theme-card-preview" style="background:linear-gradient(135deg,#f4f7f2 50%,#e0ecda 100%)"></div>
+                <div class="theme-card-name">Forest</div>
+                <div class="theme-card-desc">Natural greens</div>
+              </button>
+              <button class="theme-card" data-theme="ocean" onclick="setTheme('ocean',this)">
+                <div class="theme-card-preview" style="background:linear-gradient(135deg,#f0f5fa 50%,#dae8f5 100%)"></div>
+                <div class="theme-card-name">Ocean</div>
+                <div class="theme-card-desc">Calm cool blues</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="sgroup">
+            <div class="sgroup-title">Font Style</div>
+            <button class="font-option sel" data-font="dm" onclick="setFont('dm',this)">
+              <div>
+                <div class="font-name" style="font-family:'DM Sans',sans-serif">DM Sans</div>
+                <div class="font-preview" style="font-family:'DM Sans',sans-serif">The quick brown fox jumps</div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="check"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button class="font-option" data-font="lora" onclick="setFont('lora',this)">
+              <div>
+                <div class="font-name" style="font-family:'Lora',serif">Lora</div>
+                <div class="font-preview" style="font-family:'Lora',serif">The quick brown fox jumps</div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="check" style="opacity:0"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button class="font-option" data-font="inter" onclick="setFont('inter',this)">
+              <div>
+                <div class="font-name" style="font-family:'Inter',sans-serif">Inter</div>
+                <div class="font-preview" style="font-family:'Inter',sans-serif">The quick brown fox jumps</div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="check" style="opacity:0"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+          </div>
+
+          <div class="sgroup">
+            <div class="sgroup-title">Font Size</div>
+            <div class="srow" style="border:none;padding:0">
+              <div class="slider-row" style="width:100%">
+                <span style="font-size:12px;color:var(--muted)">A</span>
+                <input type="range" class="s-slider" id="font-size-slider" min="13" max="18" value="15" oninput="setFontSize(this.value)">
+                <span style="font-size:17px;color:var(--muted)">A</span>
+                <span class="slider-val" id="font-size-val">15px</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sgroup">
+            <div class="sgroup-title">Message Width</div>
+            <div class="srow" style="border:none;padding:0">
+              <div class="slider-row" style="width:100%">
+                <span style="font-size:11px;color:var(--muted)">Narrow</span>
+                <input type="range" class="s-slider" id="width-slider" min="560" max="960" value="740" step="20" oninput="setMaxWidth(this.value)">
+                <span style="font-size:11px;color:var(--muted)">Wide</span>
+                <span class="slider-val" id="width-val">740</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── CHAT ── -->
+        <div class="spanel" id="panel-chat">
+          <div class="sgroup">
+            <div class="sgroup-title">Message Display</div>
+            <div class="srow">
+              <div>
+                <div class="srow-label">Show timestamps</div>
+                <div class="srow-desc">Display time next to each message</div>
+              </div>
+              <label class="toggle"><input type="checkbox" id="toggle-timestamps" onchange="saveSetting('timestamps',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="srow">
+              <div>
+                <div class="srow-label">Show copy buttons</div>
+                <div class="srow-desc">Copy icon on hover for each message</div>
+              </div>
+              <label class="toggle"><input type="checkbox" id="toggle-copy" checked onchange="saveSetting('copyBtns',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="srow">
+              <div>
+                <div class="srow-label">Auto-scroll</div>
+                <div class="srow-desc">Scroll down as Claude responds</div>
+              </div>
+              <label class="toggle"><input type="checkbox" id="toggle-autoscroll" checked onchange="saveSetting('autoscroll',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+          <div class="sgroup">
+            <div class="sgroup-title">Input</div>
+            <div class="srow">
+              <div>
+                <div class="srow-label">Send on Enter</div>
+                <div class="srow-desc">Shift+Enter for new line</div>
+              </div>
+              <label class="toggle"><input type="checkbox" id="toggle-enter" checked onchange="saveSetting('enterSend',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="srow">
+              <div class="srow-label">Send button shape</div>
+            </div>
+            <select class="s-select" id="send-shape" onchange="setSendShape(this.value)">
+              <option value="circle">Circle</option>
+              <option value="rounded">Rounded square</option>
+              <option value="pill">Pill</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ── MODEL ── -->
+        <div class="spanel" id="panel-model">
+          <div class="sgroup">
+            <div class="sgroup-title">Claude Model</div>
+            <div class="frow">
+              <div class="flabel" style="margin-bottom:8px">Select model</div>
+              <select class="s-select" id="s-model" style="width:100%" onchange="saveModelSetting(this.value)">
+                <option value="claude-opus-4-5">Claude Opus 4 — Most powerful</option>
+                <option value="claude-sonnet-4-5" selected>Claude Sonnet 4 — Balanced</option>
+                <option value="claude-haiku-4-5-20251001">Claude Haiku 4 — Fastest</option>
+              </select>
+            </div>
+          </div>
+          <div class="sgroup">
+            <div class="sgroup-title">Generation</div>
+            <div class="srow">
+              <div>
+                <div class="srow-label">Max tokens</div>
+                <div class="srow-desc">Maximum length of responses</div>
+              </div>
+              <select class="s-select" id="s-maxtokens" onchange="saveSetting('maxTokens',this.value)">
+                <option value="1024">1,024</option>
+                <option value="2048">2,048</option>
+                <option value="4096" selected>4,096</option>
+                <option value="8192">8,192</option>
+              </select>
+            </div>
+            <div class="srow">
+              <div>
+                <div class="srow-label">Temperature</div>
+                <div class="srow-desc">Creativity vs. precision (0 = precise, 1 = creative)</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <input type="range" class="s-slider" id="s-temp" min="0" max="1" step="0.05" value="1" style="width:100px" oninput="setTemp(this.value)">
+                <span class="slider-val" id="temp-val" style="min-width:28px">1.0</span>
+              </div>
+            </div>
+            <div class="srow">
+              <div>
+                <div class="srow-label">Streaming</div>
+                <div class="srow-desc">Show response word by word</div>
+              </div>
+              <label class="toggle"><input type="checkbox" id="toggle-stream" checked onchange="saveSetting('stream',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+          <div class="sgroup">
+            <div class="sgroup-title">System Prompt</div>
+            <div class="flabel" style="margin-bottom:8px">Custom instructions for Claude</div>
+            <textarea class="s-textarea" id="s-sysprompt" placeholder="You are a helpful assistant. Be concise and friendly..." oninput="saveSetting('sysPrompt',this.value)"></textarea>
+          </div>
+        </div>
+
+        <!-- ── BRANDING ── -->
+        <div class="spanel" id="panel-branding">
+          <div class="sgroup">
+            <div class="sgroup-title">Site Identity</div>
+            <div class="frow">
+              <div class="flabel">Site / App name</div>
+              <input type="text" class="s-input" id="s-sitename" placeholder="Claude" oninput="setSiteName(this.value)">
+            </div>
+            <div class="frow">
+              <div class="flabel">Welcome greeting</div>
+              <input type="text" class="s-input" id="s-greeting" placeholder="How can I help you today?" oninput="saveSetting('greeting',this.value)">
+            </div>
+            <div class="frow">
+              <div class="flabel">Welcome subtitle</div>
+              <input type="text" class="s-input" id="s-subtitle" placeholder="I'm Claude, your AI assistant..." oninput="saveSetting('subtitle',this.value)">
+            </div>
+            <div class="frow">
+              <div class="flabel">Assistant display name</div>
+              <input type="text" class="s-input" id="s-asstname" placeholder="Claude" oninput="saveSetting('asstName',this.value)">
+            </div>
+          </div>
+          <div class="sgroup">
+            <div class="sgroup-title">Accent Color</div>
+            <div class="flabel" style="margin-bottom:10px">Choose a color for buttons, links, and highlights</div>
+            <div class="swatch-row" id="swatch-row">
+              <div class="swatch sel" style="background:#da7756" data-color="#da7756" onclick="setAccent('#da7756',this)" title="Terracotta"></div>
+              <div class="swatch" style="background:#2172c4" data-color="#2172c4" onclick="setAccent('#2172c4',this)" title="Blue"></div>
+              <div class="swatch" style="background:#4a8c3f" data-color="#4a8c3f" onclick="setAccent('#4a8c3f',this)" title="Green"></div>
+              <div class="swatch" style="background:#9b7fe8" data-color="#9b7fe8" onclick="setAccent('#9b7fe8',this)" title="Purple"></div>
+              <div class="swatch" style="background:#d4486a" data-color="#d4486a" onclick="setAccent('#d4486a',this)" title="Rose"></div>
+              <div class="swatch" style="background:#c49a28" data-color="#c49a28" onclick="setAccent('#c49a28',this)" title="Gold"></div>
+              <div class="swatch" style="background:#1a9b8a" data-color="#1a9b8a" onclick="setAccent('#1a9b8a',this)" title="Teal"></div>
+              <div class="swatch" style="background:#e07b3a" data-color="#e07b3a" onclick="setAccent('#e07b3a',this)" title="Orange"></div>
+            </div>
+            <div style="margin-top:12px;display:flex;align-items:center;gap:10px">
+              <div class="flabel" style="margin:0">Custom hex</div>
+              <input type="color" id="custom-color" value="#da7756" oninput="setAccent(this.value,null)" style="width:36px;height:28px;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;padding:1px;background:transparent">
+              <input type="text" class="s-input" id="custom-hex" placeholder="#da7756" style="width:110px;font-family:var(--font-code);font-size:12.5px" oninput="hexInput(this.value)">
+            </div>
+          </div>
+          <div class="sgroup">
+            <div class="sgroup-title">Logo Style</div>
+            <div class="srow" style="border:none;padding:0">
+              <div class="srow-label">Logo shape</div>
+              <select class="s-select" id="logo-shape" onchange="setLogoShape(this.value)">
+                <option value="circle">Circle</option>
+                <option value="rounded">Rounded square</option>
+                <option value="none">No logo</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── ADVANCED ── -->
+        <div class="spanel" id="panel-advanced">
+          <div class="sgroup">
+            <div class="sgroup-title">Data</div>
+            <div class="srow">
+              <div>
+                <div class="srow-label">Persist chat history</div>
+                <div class="srow-desc">Save messages between sessions</div>
+              </div>
+              <label class="toggle"><input type="checkbox" id="toggle-persist" checked onchange="saveSetting('persist',this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="srow" style="border:none">
+              <div>
+                <div class="srow-label">Clear all data</div>
+                <div class="srow-desc">Wipe messages, settings, and API key</div>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="nukeData()" style="color:#c0392b;border-color:#c0392b;flex-shrink:0">Clear all</button>
+            </div>
+          </div>
+          <div class="sgroup">
+            <div class="sgroup-title">Layout</div>
+            <div class="srow">
+              <div class="srow-label">Compact message spacing</div>
+            </div>
+            <label class="toggle"><input type="checkbox" id="toggle-compact" onchange="setCompact(this.checked)"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="sgroup">
+            <div class="sgroup-title">Code Blocks</div>
+            <div class="srow">
+              <div class="srow-label">Code font</div>
+            </div>
+            <select class="s-select" id="code-font" onchange="setCodeFont(this.value)">
+              <option value="dm-mono">DM Mono</option>
+              <option value="fira">Fira Code</option>
+              <option value="system">System mono</option>
+            </select>
+          </div>
+        </div>
+
+      </div><!-- /settings-content -->
+    </div><!-- /settings-layout -->
+
+    <div class="settings-footer">
+      <span class="settings-saved" id="saved-msg">✓ Settings saved</span>
+      <div class="settings-actions">
+        <button class="btn btn-ghost btn-sm" onclick="resetSettings()">Reset defaults</button>
+        <button class="btn btn-accent btn-sm" onclick="closeSettings()">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ API MODAL ═══ -->
+<div id="api-modal" onclick="apiBg(event)">
+  <div class="api-box">
+    <div class="api-title">Anthropic API Key</div>
+    <div class="api-sub">Your key is saved locally in your browser and only sent directly to Anthropic.</div>
+    <div class="frow">
+      <div class="flabel">API Key</div>
+      <input id="m-key" class="s-input mono" type="password" placeholder="sk-ant-api03-…" autocomplete="off" onkeydown="if(event.key==='Enter')saveApi()">
+    </div>
+    <div class="api-actions">
+      <button class="btn btn-ghost btn-sm" onclick="closeApiModal()">Cancel</button>
+      <button class="btn btn-dark btn-sm" onclick="saveApi()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCROLL / MESSAGES ═══ -->
+<div id="scroll">
+  <div id="mount"></div>
+</div>
+
+<!-- ═══ INPUT BAR ═══ -->
+<div id="input-bar">
+  <div class="input-wrap">
+    <div class="input-box">
+      <textarea id="inp" rows="1" placeholder="How can I help you today?"
+        oninput="grow(this)" onkeydown="onKey(event)"></textarea>
+      <div class="inp-foot">
+        <div class="inp-left">
+          <button class="model-btn" onclick="openSettings();showTab('model')">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+            <span id="mlabel">Sonnet 4</span>
+          </button>
+        </div>
+        <div class="inp-right">
+          <button id="stop-btn" onclick="stopStream()">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg>
+          </button>
+          <button id="send-btn" onclick="send()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="below-input">Claude can make mistakes. Please verify important information.</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let msgs = [];
+let streaming = false;
+let ctrl = null;
+
+const DEFAULTS = {
+  theme: 'light', font: 'dm', fontSize: 15, maxWidth: 740,
+  accent: '#da7756', siteName: '', greeting: '', subtitle: '', asstName: '',
+  logoShape: 'circle', sendShape: 'circle',
+  timestamps: false, copyBtns: true, autoscroll: true, enterSend: true,
+  persist: true, compact: false, codeFont: 'dm-mono',
+  model: 'claude-sonnet-4-5', maxTokens: 4096, temp: 1.0, stream: true,
+  sysPrompt: ''
+};
+
+let S = { ...DEFAULTS }; // settings
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+(function init() {
+  // Load settings
+  try { const raw = ls('settings'); if (raw) S = { ...DEFAULTS, ...JSON.parse(raw) }; } catch {}
+  applyAllSettings();
+
+  // Load messages
+  if (S.persist) { try { const raw = ls('msgs'); if (raw) msgs = JSON.parse(raw); } catch {} }
+
+  // Populate settings UI
+  populateSettingsUI();
+
+  render();
+  document.getElementById('inp').focus();
+
+  // API key label
+  setKeyLabel(ls('key') || '');
+})();
+
+// ══════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════
+function ls(k, v) {
+  if (v === undefined) return localStorage.getItem('cl2_' + k);
+  if (v === null) localStorage.removeItem('cl2_' + k);
+  else localStorage.setItem('cl2_' + k, v);
+}
+function saveMessages() { if (S.persist) ls('msgs', JSON.stringify(msgs)); }
+function saveSettings() {
+  ls('settings', JSON.stringify(S));
+  const el = document.getElementById('saved-msg');
+  el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ══════════════════════════════════════════
+//  SETTINGS MODAL
+// ══════════════════════════════════════════
+function openSettings() { document.getElementById('settings-modal').classList.add('on'); }
+function closeSettings() { document.getElementById('settings-modal').classList.remove('on'); }
+function settingsBg(e) { if (e.target === document.getElementById('settings-modal')) closeSettings(); }
+
+function showTab(tab) {
+  document.querySelectorAll('.stab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.spanel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+}
+
+function populateSettingsUI() {
+  // Theme
+  document.querySelectorAll('.theme-card').forEach(c => c.classList.toggle('sel', c.dataset.theme === S.theme));
+  // Font
+  document.querySelectorAll('.font-option').forEach(f => {
+    const sel = f.dataset.font === S.font;
+    f.classList.toggle('sel', sel);
+    f.querySelector('.check').style.opacity = sel ? '1' : '0';
+  });
+  // Sliders
+  document.getElementById('font-size-slider').value = S.fontSize;
+  document.getElementById('font-size-val').textContent = S.fontSize + 'px';
+  document.getElementById('width-slider').value = S.maxWidth;
+  document.getElementById('width-val').textContent = S.maxWidth;
+  // Model
+  document.getElementById('s-model').value = S.model;
+  document.getElementById('s-maxtokens').value = S.maxTokens;
+  document.getElementById('s-temp').value = S.temp;
+  document.getElementById('temp-val').textContent = parseFloat(S.temp).toFixed(1);
+  document.getElementById('toggle-stream').checked = S.stream;
+  document.getElementById('s-sysprompt').value = S.sysPrompt || '';
+  // Branding
+  document.getElementById('s-sitename').value = S.siteName || '';
+  document.getElementById('s-greeting').value = S.greeting || '';
+  document.getElementById('s-subtitle').value = S.subtitle || '';
+  document.getElementById('s-asstname').value = S.asstName || '';
+  document.getElementById('custom-color').value = S.accent;
+  document.getElementById('custom-hex').value = S.accent;
+  document.getElementById('logo-shape').value = S.logoShape;
+  document.getElementById('send-shape').value = S.sendShape;
+  // Swatches
+  document.querySelectorAll('.swatch').forEach(sw => sw.classList.toggle('sel', sw.dataset.color === S.accent));
+  // Toggles
+  document.getElementById('toggle-timestamps').checked = S.timestamps;
+  document.getElementById('toggle-copy').checked = S.copyBtns;
+  document.getElementById('toggle-autoscroll').checked = S.autoscroll;
+  document.getElementById('toggle-enter').checked = S.enterSend;
+  document.getElementById('toggle-persist').checked = S.persist;
+  document.getElementById('toggle-compact').checked = S.compact;
+  document.getElementById('code-font').value = S.codeFont;
+}
+
+// ══════════════════════════════════════════
+//  APPLY SETTINGS
+// ══════════════════════════════════════════
+function applyAllSettings() {
+  applyTheme(S.theme);
+  applyFont(S.font);
+  applyFontSize(S.fontSize);
+  applyMaxWidth(S.maxWidth);
+  applyAccent(S.accent);
+  applyLogoShape(S.logoShape);
+  applySendShape(S.sendShape);
+  applyCompact(S.compact);
+  applyCodeFont(S.codeFont);
+  applyBranding();
+  updateModelLabel(S.model);
+}
+
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t === 'light' ? '' : t;
+  if (t === 'light') delete document.documentElement.dataset.theme;
+  else document.documentElement.setAttribute('data-theme', t);
+}
+function applyFont(f) {
+  const map = { dm: "'DM Sans',-apple-system,sans-serif", lora: "'Lora',Georgia,serif", inter: "'Inter',-apple-system,sans-serif" };
+  document.documentElement.style.setProperty('--font-body', map[f] || map.dm);
+  document.documentElement.style.setProperty('--font-ui', map[f] || map.dm);
+}
+function applyFontSize(v) { document.documentElement.style.setProperty('--msg-size', v + 'px'); }
+function applyMaxWidth(v) { document.documentElement.style.setProperty('--max-w', v + 'px'); }
+function applyAccent(c) {
+  document.documentElement.style.setProperty('--accent', c);
+  // Compute soft accent
+  document.documentElement.style.setProperty('--accent-soft', hexToRgba(c, 0.1));
+}
+function applyLogoShape(s) {
+  const marks = document.querySelectorAll('.logo-mark, .welcome-logo, .asst-av');
+  marks.forEach(el => {
+    el.style.borderRadius = s === 'circle' ? '50%' : s === 'rounded' ? '8px' : '0';
+    el.style.display = s === 'none' ? 'none' : '';
+  });
+}
+function applySendShape(s) {
+  const r = { circle: '50%', rounded: '10px', pill: '20px' }[s] || '50%';
+  document.documentElement.style.setProperty('--send-radius', r);
+}
+function applyCompact(v) {
+  document.querySelectorAll('.row').forEach(r => r.style.marginBottom = v ? '12px' : '');
+}
+function applyCodeFont(f) {
+  const map = { 'dm-mono': "'DM Mono',monospace", 'fira': "'Fira Code',monospace", 'system': "monospace" };
+  document.documentElement.style.setProperty('--font-code', map[f] || map['dm-mono']);
+}
+function applyBranding() {
+  document.getElementById('site-name').textContent = S.siteName || 'Claude';
+  document.title = S.siteName || 'Claude';
+}
+
+// ══════════════════════════════════════════
+//  SETTING HANDLERS
+// ══════════════════════════════════════════
+function setTheme(t, el) {
+  S.theme = t;
+  document.querySelectorAll('.theme-card').forEach(c => c.classList.remove('sel'));
+  if (el) el.classList.add('sel');
+  applyTheme(t); saveSettings();
+}
+function setFont(f, el) {
+  S.font = f;
+  document.querySelectorAll('.font-option').forEach(o => {
+    o.classList.remove('sel'); o.querySelector('.check').style.opacity = '0';
+  });
+  if (el) { el.classList.add('sel'); el.querySelector('.check').style.opacity = '1'; }
+  applyFont(f); saveSettings();
+}
+function setFontSize(v) {
+  S.fontSize = +v;
+  document.getElementById('font-size-val').textContent = v + 'px';
+  applyFontSize(v); saveSettings();
+}
+function setMaxWidth(v) {
+  S.maxWidth = +v;
+  document.getElementById('width-val').textContent = v;
+  applyMaxWidth(v); saveSettings();
+}
+function setAccent(c, el) {
+  S.accent = c;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('sel'));
+  if (el) el.classList.add('sel');
+  document.getElementById('custom-color').value = c;
+  document.getElementById('custom-hex').value = c;
+  applyAccent(c); saveSettings();
+}
+function hexInput(v) {
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) { setAccent(v, null); document.getElementById('custom-color').value = v; }
+}
+function setSiteName(v) { S.siteName = v; applyBranding(); saveSettings(); }
+function setLogoShape(v) { S.logoShape = v; applyLogoShape(v); saveSettings(); }
+function setSendShape(v) { S.sendShape = v; applySendShape(v); saveSettings(); }
+function setCompact(v) { S.compact = v; applyCompact(v); saveSettings(); }
+function setCodeFont(v) { S.codeFont = v; applyCodeFont(v); saveSettings(); }
+function setTemp(v) { S.temp = +v; document.getElementById('temp-val').textContent = parseFloat(v).toFixed(1); saveSettings(); }
+function saveModelSetting(v) { S.model = v; updateModelLabel(v); saveSettings(); }
+function saveSetting(key, val) { S[key] = val; saveSettings(); }
+
+function resetSettings() {
+  S = { ...DEFAULTS };
+  ls('settings', null);
+  applyAllSettings();
+  populateSettingsUI();
+  showToast('Settings reset to defaults');
+}
+function nukeData() {
+  if (!confirm('Clear ALL data including messages, settings, and API key?')) return;
+  localStorage.clear();
+  msgs = []; S = { ...DEFAULTS };
+  applyAllSettings(); populateSettingsUI(); render();
+  setKeyLabel(''); closeSettings();
+  showToast('All data cleared');
+}
+
+// ══════════════════════════════════════════
+//  API MODAL
+// ══════════════════════════════════════════
+function openApiModal() {
+  document.getElementById('m-key').value = ls('key') || '';
+  document.getElementById('api-modal').classList.add('on');
+  setTimeout(() => document.getElementById('m-key').focus(), 60);
+}
+function closeApiModal() { document.getElementById('api-modal').classList.remove('on'); }
+function apiBg(e) { if (e.target === document.getElementById('api-modal')) closeApiModal(); }
+function saveApi() {
+  const k = document.getElementById('m-key').value.trim();
+  ls('key', k || null); setKeyLabel(k);
+  closeApiModal(); showToast(k ? '✓ API key saved' : 'API key removed');
+}
+function setKeyLabel(k) {
+  document.getElementById('key-label').textContent = k ? 'Connected ✓' : 'API Key';
+}
+
+// ══════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════
+function render() {
+  const el = document.getElementById('mount');
+  if (!msgs.length) { el.innerHTML = welcomeHTML(); return; }
+  el.innerHTML = `<div id="msgs">${msgs.map(msgHTML).join('')}</div>`;
+  scrollDown();
+  if (S.compact) applyCompact(true);
+}
+
+function welcomeHTML() {
+  const h = S.greeting || 'How can I help you today?';
+  const sub = S.subtitle || "I'm Claude, your AI assistant. Ask me anything — writing, coding, research, and more.";
+  return `<div id="welcome">
+    <div class="welcome-logo">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M5.05 5.05l13.9 13.9M18.95 5.05L5.05 18.95" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="welcome-h">${esc(h)}</div>
+    <div class="welcome-sub">${esc(sub)}</div>
+    <div class="cards">
+      <button class="card" onclick="fillInput('Explain how large language models work in simple terms')"><strong>Explain a concept</strong>How large language models work</button>
+      <button class="card" onclick="fillInput('Write a Python function that checks if a string is a palindrome')"><strong>Write some code</strong>A Python palindrome checker</button>
+      <button class="card" onclick="fillInput('Help me write a professional email declining a meeting request')"><strong>Draft a message</strong>Decline a meeting professionally</button>
+      <button class="card" onclick="fillInput('What are the strongest arguments for and against remote work?')"><strong>Weigh the options</strong>Arguments for &amp; against remote work</button>
+    </div>
+  </div>`;
+}
+
+function msgHTML(m) {
+  const asstLabel = S.asstName || 'Claude';
+  const ts = S.timestamps ? `<span style="font-size:11px;color:var(--subtle);margin-left:6px">${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span>` : '';
+  if (m.role === 'user') {
+    return `<div class="row user"><div class="user-bub">${esc(m.content)}</div></div>`;
+  }
+  return `<div class="row asst">
+    <div class="asst-head">
+      <div class="asst-av"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M5.05 5.05l13.9 13.9M18.95 5.05L5.05 18.95" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+      <span class="asst-name">${esc(asstLabel)}</span>${ts}
+    </div>
+    <div class="asst-body">${md(m.content)}</div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+//  MARKDOWN
+// ══════════════════════════════════════════
+function md(raw) {
+  let t = raw;
+  const blocks = [];
+  t = t.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const i = blocks.length;
+    blocks.push(`<pre><code>${esc(code.trim())}</code></pre>`);
+    return `\x00B${i}\x00`;
+  });
+  t = esc(t);
+  t = t.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  t = t.replace(/^## (.+)$/gm,  '<h2>$1</h2>');
+  t = t.replace(/^# (.+)$/gm,   '<h1>$1</h1>');
+  t = t.replace(/^---+$/gm, '<hr>');
+  t = t.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+  t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  t = t.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  t = t.replace(/__(.+?)__/g, '<strong>$1</strong>');
+  t = t.replace(/_(.+?)_/g, '<em>$1</em>');
+  t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  t = t.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
+  const lines = t.split('\n'); const out = []; let ulO = false, olO = false;
+  for (const line of lines) {
+    const ul = line.match(/^[-*] (.+)$/), ol = line.match(/^\d+\. (.+)$/);
+    if (ul) { if (olO){out.push('</ol>');olO=false;} if(!ulO){out.push('<ul>');ulO=true;} out.push(`<li>${ul[1]}</li>`); }
+    else if (ol) { if (ulO){out.push('</ul>');ulO=false;} if(!olO){out.push('<ol>');olO=true;} out.push(`<li>${ol[1]}</li>`); }
+    else { if(ulO){out.push('</ul>');ulO=false;} if(olO){out.push('</ol>');olO=false;} out.push(line); }
+  }
+  if(ulO)out.push('</ul>'); if(olO)out.push('</ol>');
+  t = out.join('\n');
+  t = t.split(/\n{2,}/).map(b => {
+    const bl = b.trim();
+    if (!bl) return '';
+    if (/^<(h[1-6]|ul|ol|pre|blockquote|hr)/.test(bl)) return bl;
+    if (/\x00B\d+\x00/.test(bl)) return bl;
+    return `<p>${bl.replace(/\n/g,'<br>')}</p>`;
+  }).filter(Boolean).join('\n');
+  blocks.forEach((cb, i) => { t = t.replace(`\x00B${i}\x00`, cb); });
+  return t;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════
+//  SEND / STREAM
+// ══════════════════════════════════════════
+async function send() {
+  const inp = document.getElementById('inp');
+  const text = inp.value.trim();
+  if (!text || streaming) return;
+  const key = ls('key') || '';
+  if (!key) { openApiModal(); showToast('Enter your API key first', 'err'); return; }
+
+  msgs.push({ role: 'user', content: text });
+  inp.value = ''; grow(inp);
+  saveMessages();
+
+  const mount = document.getElementById('mount');
+  const asstLabel = S.asstName || 'Claude';
+  mount.innerHTML = `<div id="msgs">
+    ${msgs.map(msgHTML).join('')}
+    <div class="row asst" id="tr">
+      <div class="asst-head">
+        <div class="asst-av"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M5.05 5.05l13.9 13.9M18.95 5.05L5.05 18.95" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+        <span class="asst-name">${esc(asstLabel)}</span>
+      </div>
+      <div class="asst-body"><div class="dots"><span></span><span></span><span></span></div></div>
+    </div>
+  </div>`;
+  scrollDown();
+
+  streaming = true; ctrl = new AbortController();
+  document.getElementById('send-btn').disabled = true;
+  document.getElementById('stop-btn').classList.add('on');
+
+  let aText = '', aBody = null;
+
+  // Build messages array
+  const apiMsgs = msgs.map(m => ({ role: m.role, content: m.content }));
+
+  // Build request body
+  const body = {
+    model: S.model || 'claude-sonnet-4-5',
+    max_tokens: +S.maxTokens || 4096,
+    stream: S.stream !== false,
+    messages: apiMsgs
+  };
+  if (S.temp !== undefined && S.temp !== null) body.temperature = +S.temp;
+  if (S.sysPrompt) body.system = S.sysPrompt;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify(body),
+      signal: ctrl.signal
+    });
+
+    if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e?.error?.message || `Error ${res.status}`); }
+
+    if (S.stream !== false) {
+      const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split('\n'); buf = lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const d = line.slice(6).trim();
+          if (d === '[DONE]') continue;
+          try {
+            const j = JSON.parse(d);
+            if (j.type === 'content_block_delta' && j.delta?.text) {
+              if (!aBody) {
+                const tr = document.getElementById('tr');
+                if (tr) { tr.querySelector('.asst-body').innerHTML = ''; aBody = tr.querySelector('.asst-body'); tr.removeAttribute('id'); }
+              }
+              aText += j.delta.text;
+              if (aBody) { aBody.innerHTML = md(aText); if (S.autoscroll !== false) scrollDown(); }
+            }
+          } catch {}
+        }
+      }
+    } else {
+      const data = await res.json();
+      aText = data.content?.map(c => c.text || '').join('') || '';
+      const tr = document.getElementById('tr');
+      if (tr) { tr.querySelector('.asst-body').innerHTML = md(aText); tr.removeAttribute('id'); }
+      if (S.autoscroll !== false) scrollDown();
+    }
+
+    msgs.push({ role: 'assistant', content: aText });
+    saveMessages();
+
+  } catch (err) {
+    document.getElementById('tr')?.remove();
+    if (err.name === 'AbortError') {
+      if (aText) { msgs.push({ role: 'assistant', content: aText }); saveMessages(); }
+      else { msgs.pop(); saveMessages(); render(); }
+    } else {
+      msgs.pop(); saveMessages(); render();
+      showToast(err.message || 'Something went wrong', 'err');
+    }
+  } finally {
+    streaming = false; ctrl = null;
+    document.getElementById('send-btn').disabled = false;
+    document.getElementById('stop-btn').classList.remove('on');
+  }
+}
+
+function stopStream() { if (ctrl) ctrl.abort(); }
+
+function clearChat() {
+  if (streaming) stopStream();
+  msgs = []; saveMessages(); render();
+  document.getElementById('inp').focus();
+}
+
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+function onKey(e) {
+  if (S.enterSend !== false && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+}
+function grow(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px'; }
+function scrollDown() { const s = document.getElementById('scroll'); s.scrollTop = s.scrollHeight; }
+function fillInput(t) { const el = document.getElementById('inp'); el.value = t; grow(el); el.focus(); }
+function updateModelLabel(m) {
+  const map = { 'claude-opus-4-5':'Opus 4', 'claude-sonnet-4-5':'Sonnet 4', 'claude-haiku-4-5-20251001':'Haiku 4' };
+  document.getElementById('mlabel').textContent = map[m] || 'Sonnet 4';
+}
+function showToast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'on' + (type ? ' ' + type : '');
+  clearTimeout(el._t); el._t = setTimeout(() => { el.className = ''; }, 3000);
+}
+function hexToRgba(hex, a) {
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+</script>
+</body>
+</html>
